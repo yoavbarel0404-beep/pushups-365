@@ -61,7 +61,7 @@ export function receive(s, m, today) {
   if (!s.partner) return '';
   const first = !s.partner.name;
   if (m.name) s.partner.name = m.name;
-  if (m.t === 'hello') { if (first) s.out.push({ t: 'hello' }); return first ? 'hello' : ''; }
+  if (m.t === 'hello') { if (first && !s.out.some(o => o.t === 'hello')) s.out.push({ t: 'hello' }); return first ? 'hello' : ''; }
   if (m.t === 'miss' && dayNo(m.date) === dayNo(today) - 1 && !s.rights.some(r => r.date === m.date)) {
     s.rights.push({ date: m.date, used: false }); return 'miss';
   }

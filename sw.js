@@ -1,5 +1,5 @@
 // שומר את האפליקציה בטלפון כדי שתיפתח גם בלי אינטרנט. להעלות את המספר בכל עדכון.
-const C = 'p365-2';
+const C = 'p365-3';
 const F = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'store.js', 'pose.js', 'icon.png', 'manifest.webmanifest',
   ...['vision_bundle.mjs', 'vision_wasm_internal.js', 'vision_wasm_internal.wasm', 'pose_landmarker_lite.task',
     ...['hebrew', 'latin'].flatMap(l => [`karantina-${l}-700-normal.woff2`, `heebo-${l}-400-normal.woff2`, `heebo-${l}-700-normal.woff2`])].map(f => 'vendor/' + f)];

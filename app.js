@@ -44,6 +44,8 @@ function duo(s, t) {
   put('duoText', !p ? 'מי שמפספס יום, השני מקבל הודעה ויכול לשלוח לו 10 שכיבות בכל רגע באותו יום.'
     : r ? 'יש לך עונש אחד לשלוח היום. בחר את הרגע הכי פחות נוח.'
     : p.name ? 'אם אחד מכם מפספס יום, השני מקבל הודעה וזכות לשלוח 10 שכיבות עונש.' : 'לחץ "הזמן חבר" ושלח לו את הקישור. הוא רק כותב שם וזהו.');
+  const o = !N && p ? s.out : [], has = t => o.some(m => m.t === t);
+  $('send').hidden = !o.length; put('send', has('order') ? `שלח ל${p?.name || 'חבר'} בוואטסאפ: 10 עכשיו` : has('miss') ? `ספר ל${p?.name || 'חבר'} שפספסת` : `שלח ל${p?.name || 'חבר'} אישור שהצטרפת`);
   $('order').hidden = !r; $('pairForm').hidden = !!p; $('paired').hidden = !p;
   if (p) put('myCode', pretty(p.code));
 }
@@ -155,7 +157,14 @@ window.appRefresh = () => { if (!run) render(); };
 $('go').onclick = start; $('close').onclick = stop;
 $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; run && camera(run).catch(() => put('hint', 'אין מצלמה נוספת')); };
 let lastTap = 0; $('tap').onclick = () => { if (Date.now() - lastTap > 900) { lastTap = Date.now(); run && rep(run); } };
-$('order').onclick = async () => { await S.order(); render(); };
+$('order').onclick = async () => { if (N) { await S.order(); return render(); } S.order(); render(); sendOut(); };
+async function sendOut() {
+  const o = S.get().out, has = t => o.some(m => m.t === t);
+  const text = (has('order') ? '10 שכיבות. עכשיו. לחץ: ' : has('miss') ? 'פספסתי יום. לחץ כדי לקבל זכות לעונש: ' : 'הצטרפתי ל-365 שכיבות. לחץ לאישור: ') + await S.outLink(location.origin + location.pathname);
+  try { if (navigator.share) await navigator.share({ text }); else location.href = 'https://wa.me/?text=' + encodeURIComponent(text); } catch { return; } // בוטל: הכפתור נשאר
+  S.outSent(); render();
+}
+$('send').onclick = sendOut;
 $('pairForm').onsubmit = async e => {
   e.preventDefault(); const c = S.cleanCode($('code').value);
   if (!$('me').value.trim()) return $('me').focus();
@@ -187,7 +196,16 @@ $('joinForm').onsubmit = async e => {
   if (c) await S.pair(c, me);
   invited(); render(); scrollTo(0, 0);
 };
-addEventListener('hashchange', invited);
+async function message() { // קישור #msg= שהגיע בוואטסאפ
+  const b = !N && location.hash.match(/^#msg=([\w-]+)/)?.[1]; if (!b) return;
+  if (/Android/.test(navigator.userAgent)) {
+    $('msgOpen').href = `intent://m/${b}#Intent;scheme=pushups365;package=il.pushups365;end`;
+    put('msgText', 'לחץ כדי לקבל אותה באפליקציה. לא קורה כלום? התקן קודם את הגרסה החדשה.');
+    $('home').hidden = true; $('msg').hidden = false; return;
+  }
+  await S.takeMsg(b); history.replaceState(null, '', location.pathname); render();
+}
+addEventListener('hashchange', () => { invited(); message(); });
 let sure = 0; $('unpair').onclick = () => { if (Date.now() - sure > 3000) { sure = Date.now(); put('unpair', 'בטוח? הקש שוב'); setTimeout(() => put('unpair', 'נתק'), 3000); } else { S.unpair(); render(); } };
 $('endTest').onclick = () => { N.endTest(); render(); };
 $(N ? 'android' : 'ios').hidden = false;
@@ -200,4 +218,4 @@ else if ('serviceWorker' in navigator) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (run) stop(); } else tickAll(); });
 async function tickAll() { if (document.hidden) return; await S.sync(); if (!run) render(); webSiren(); }
-render(); invited(); tickAll(); setInterval(tickAll, 20000); setInterval(webSiren, 1000);
+render(); invited(); message(); tickAll(); setInterval(tickAll, 20000); setInterval(webSiren, 1000);

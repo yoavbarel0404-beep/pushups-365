@@ -15,6 +15,9 @@
     <p>אין כפתור שתף? הגדרות, יישומים, Safari, כרטיסיות: בחר "למטה" במקום "קומפקטי", וחזור לכאן.</p>
   </details>
 </main>
+<main id="msg" hidden>
+  <h1>הודעה מהחבר</h1><p id="msgText"></p><a id="msgOpen" class="btn">פתח באפליקציה</a>
+</main>
 <main id="home">
   <section class="hero">
     <header><h1>365 שכיבות</h1><p id="day"></p></header>
@@ -25,6 +28,7 @@
   <section id="duo">
     <h2 id="duoTitle"></h2><p id="duoText"></p>
     <button id="order" hidden>שלח 10 שכיבות עכשיו</button>
+    <button id="send" hidden></button>
     <form id="pairForm" hidden>
       <label for="me">השם שלך</label><input id="me" maxlength="20" autocomplete="off">
       <label for="code">קוד מהחבר (ריק = צור קוד חדש)</label><input id="code" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX">

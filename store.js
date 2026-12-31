@@ -25,6 +25,22 @@ export function newCode() {
 }
 export const cleanCode = s => s.toUpperCase().replace(/[^A-Z2-9]/g, '');
 
+// ntfy.sh לא מקבל הודעות מאתרים, רק מאפליקציות. לכן הדף רק קורא משם, ומה שהוא שולח עובר כקישור בוואטסאפ.
+export async function outLink(site) {
+  const s = web.load(), p = s.partner;
+  const b = await seal(p.code, { from: s.id, name: p.me, list: s.out });
+  return site + '#msg=' + b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function outSent() { web.load().out = []; web.save(); }
+export async function takeMsg(b) { // קישור שהגיע מאייפון אחר
+  const s = web.load(); if (!s.partner) return false;
+  try {
+    const o = await open(s.partner.code, b.replace(/-/g, '+').replace(/_/g, '/'));
+    if (o.from !== s.id) for (const m of o.list) L.receive(s, { ...m, name: o.name }, today());
+    web.save(); return true;
+  } catch { return false; }
+}
+
 const web = {
   s: null,
   load() {
@@ -42,21 +58,14 @@ const web = {
     const s = this.load(); if (!s.partner || this.busy) return;
     this.busy = true;
     try {
-      const { code, me } = s.partner, url = SERVER + await topic(code);
-      const flush = async () => {
-        while (s.out.length) {
-          const r = await fetch(url, { method: 'POST', body: await seal(code, { ...s.out[0], from: s.id, name: me }) });
-          if (!r.ok) throw Error('send'); s.out.shift(); this.save();
-        }
-      };
-      await flush();
+      const { code } = s.partner, url = SERVER + await topic(code);
       const r = await fetch(`${url}/json?poll=1&since=${s.last || 'all'}`);
       for (const line of (await r.text()).split('\n')) if (line) {
         const m = JSON.parse(line); if (m.event !== 'message') continue;
         try { const o = await open(code, m.message); if (o.from !== s.id) L.receive(s, o, today()); } catch {}
         s.last = m.id;
       }
-      this.save(); await flush();
+      this.save();
     } finally { this.busy = false; }
   },
 };
