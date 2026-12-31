@@ -42,3 +42,7 @@ input{font:16px H,sans-serif;width:100%;min-height:48px;padding:8px 12px;border:
 .cnt b{display:block;font:700 min(52vw,40vh)/.85 K,H,sans-serif;color:#ffd21f}.cnt span{font-size:20px;font-weight:700}
 #depth{position:absolute;inset-inline-start:0;bottom:0;width:12px;height:100%;background:#ffd21f;transform:scaleY(0);transform-origin:bottom}
 #tap{position:absolute;inset:140px 14px 38vh;background:#fff;color:#17130a;font-size:22px}
+#join{max-width:560px;min-height:100%;margin:auto;padding:max(48px,env(safe-area-inset-top)) 24px 32px;display:grid;align-content:center;gap:20px;font-size:20px}
+#join h1{font-size:60px}#join input{font-size:22px;min-height:60px}#join button{width:100%;min-height:68px;font-size:24px;margin-top:16px}
+a.btn{display:block;background:var(--btn);color:var(--btnInk);text-align:center;text-decoration:none;padding:16px;border-radius:6px;margin-bottom:6px}details{margin-top:16px}summary{font-weight:700;cursor:pointer;min-height:44px}
+#icon svg{vertical-align:-5px}#icon button{margin-top:20px;font-size:18px;min-height:52px}

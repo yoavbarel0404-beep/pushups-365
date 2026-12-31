@@ -43,7 +43,7 @@ function duo(s, t) {
   put('duoTitle', !p ? 'עושים את זה בשניים' : r ? `${name} פספס אתמול` : p.name ? `אתה ו${name}` : 'מחכים לחבר');
   put('duoText', !p ? 'מי שמפספס יום, השני מקבל הודעה ויכול לשלוח לו 10 שכיבות בכל רגע באותו יום.'
     : r ? 'יש לך עונש אחד לשלוח היום. בחר את הרגע הכי פחות נוח.'
-    : p.name ? 'אם אחד מכם מפספס יום, השני מקבל הודעה וזכות לשלוח 10 שכיבות עונש.' : 'שלח לחבר את הקוד. הוא מזין אותו באפליקציה שלו.');
+    : p.name ? 'אם אחד מכם מפספס יום, השני מקבל הודעה וזכות לשלוח 10 שכיבות עונש.' : 'לחץ "הזמן חבר" ושלח לו את הקישור. הוא רק כותב שם וזהו.');
   $('order').hidden = !r; $('pairForm').hidden = !!p; $('paired').hidden = !p;
   if (p) put('myCode', pretty(p.code));
 }
@@ -163,17 +163,41 @@ $('pairForm').onsubmit = async e => {
   await S.pair(c || S.newCode(), $('me').value.trim()); render();
 };
 $('code').oninput = () => $('code').setCustomValidity('');
+// ההזמנה היא קישור עם הקוד אחרי ה-#, כך שהקוד לא נשלח לשרת של האתר
+const SITE = 'https://yoavbarel0404-beep.github.io/pushups-365/';
 $('share').onclick = async () => {
-  const c = S.get().partner.code;
-  if (N) return N.share(pretty(c));
-  try { await navigator.clipboard.writeText(pretty(c)); put('share', 'הועתק'); setTimeout(() => put('share', 'העתק קוד'), 1500); } catch {}
+  const c = S.get().partner.code, link = (N ? SITE : location.origin + location.pathname) + '#join=' + c;
+  const text = 'בוא נעשה 365 שכיבות. לחץ, כתוב שם וזהו: ' + link;
+  if (N) return N.share(text);
+  try { if (navigator.share) return await navigator.share({ text }); await navigator.clipboard.writeText(text); put('share', 'הועתק'); setTimeout(() => put('share', 'הזמן חבר'), 1500); } catch {}
 };
+// לאייקון באייפון יש זיכרון נפרד מספארי. לכן מי שרוצה אייקון מוסיף אותו לפני ההצטרפות, והקוד נשמר בכתובת שלו.
+const iosTab = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
+if (iosTab && location.hash.startsWith('#join=')) $('mf')?.remove(); // בלי מניפסט האייקון שומר את הכתובת המלאה
+function invited() {
+  const c = S.cleanCode(location.hash.match(/^#join=([\w-]+)/)?.[1] || '');
+  const show = !N && c.length === 12 && S.get().partner?.code !== c;
+  $('join').hidden = !show; $('home').hidden = show || !!run;
+  $('icon').hidden = !iosTab;
+  return show && c;
+}
+$('joinForm').onsubmit = async e => {
+  e.preventDefault(); const c = invited(), me = $('joinName').value.trim();
+  if (!me) return $('joinName').focus();
+  if (c) await S.pair(c, me);
+  invited(); render(); scrollTo(0, 0);
+};
+addEventListener('hashchange', invited);
 let sure = 0; $('unpair').onclick = () => { if (Date.now() - sure > 3000) { sure = Date.now(); put('unpair', 'בטוח? הקש שוב'); setTimeout(() => put('unpair', 'נתק'), 3000); } else { S.unpair(); render(); } };
 $('endTest').onclick = () => { N.endTest(); render(); };
 $(N ? 'android' : 'ios').hidden = false;
-if (N) { put('share', 'שלח קוד'); $('hour').value = N.hour(); $('hour').onchange = () => $('hour').value && N.setHour($('hour').value); $('test').onclick = () => N.startTest(); }
-else if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if (N) { $('hour').value = N.hour(); $('hour').onchange = () => $('hour').value && N.setHour($('hour').value); $('test').onclick = () => N.startTest(); }
+else if ('serviceWorker' in navigator) {
+  // גרסה חדשה נטענת לבד, אבל לא באמצע אימון או מילוי שם
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!run && !document.activeElement?.matches('input')) location.reload(); });
+  navigator.serviceWorker.register('sw.js');
+}
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (run) stop(); } else tickAll(); });
 async function tickAll() { if (document.hidden) return; await S.sync(); if (!run) render(); webSiren(); }
-render(); tickAll(); setInterval(tickAll, 20000); setInterval(webSiren, 1000);
+render(); invited(); tickAll(); setInterval(tickAll, 20000); setInterval(webSiren, 1000);
