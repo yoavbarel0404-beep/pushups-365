@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>התקנת 365 שכיבות</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css">
+<style>main{max-width:560px;margin:auto;padding:24px 20px 48px}h1{font-size:44px;margin-bottom:16px}section{margin-bottom:28px}a.b{display:block;background:#17130a;color:#fff;text-align:center;text-decoration:none;font-size:22px;padding:18px;border-radius:6px;margin:14px 0}#qr{background:#fff;padding:16px;border-radius:6px;max-width:300px}#qr svg{display:block;width:100%;height:auto}</style></head><body><main>
+<h1>365 שכיבות</h1>
+<section id="and"><h2>אנדרואיד</h2><a class="b" href="365-pushups.apk" download>הורד והתקן</a>
+<ol><li>פתח את הקובץ שירד.</li><li>אשר "התקנה ממקור לא מוכר" ולחץ "התקן".</li><li>אם Play Protect מזהיר: "פרטים נוספים", ואז "התקן בכל זאת".</li></ol></section>
+<section id="ios"><h2>אייפון</h2><ol><li>ודא שהדף פתוח בספארי.</li><li>לחץ על הכפתור כדי לפתוח את האפליקציה.</li><li>לחץ "שתף" ואז "הוסף למסך הבית", ומעכשיו פתח רק משם.</li></ol><a class="b" href="./">פתח את האפליקציה</a></section>
+<section><h2>סרוק כדי להתקין</h2><div id="qr"></div></section>
+</main><script src="qrcode.js"></script><script>
+const ua = navigator.userAgent;
+if (/Android/.test(ua)) document.getElementById('ios').hidden = true;
+else if (/iPhone|iPad/.test(ua)) document.getElementById('and').hidden = true;
+const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname); q.make();
+document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 12, scalable: true });
+</script></body></html>
