@@ -76,4 +76,5 @@ export function order() { if (N) N.order(); else { L.order(web.load(), today());
 export function pair(code, me) { if (N) N.pair(code, me); else { L.pair(web.load(), code, me); web.save(); } return sync(); }
 export function unpair() { if (N) N.unpair(); else { L.unpair(web.load()); web.save(); } }
 export const sync = async () => { if (N) N.sync(); else await web.sync().catch(() => {}); };
+export const alarmOn = () => N ? N.alarm() : true;
 export const testing = () => !!N?.testing();

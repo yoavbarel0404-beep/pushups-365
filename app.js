@@ -8,26 +8,30 @@ const pretty = c => c.match(/.{1,4}/g).join('-');
 
 // מה צריך לעשות עכשיו. תרגול לא נרשם.
 function goal() {
-  const s = S.get(), t = S.today(), owe = L.ringing(s, new Date()), left = L.leftToday(s, t);
+  const s = S.get(), t = S.today(), owe = S.alarmOn() ? L.ringing(s, new Date()) : L.owed(s, t), left = L.leftToday(s, t);
   if (S.testing()) return { kind: 'test', n: 1 };
   if (owe) return { kind: 'debt', n: owe };
   return left ? { kind: 'today', n: left } : { kind: 'practice', n: 0 };
 }
 
 function render() {
-  const s = S.get(), t = S.today(), g = goal(), n = L.dayNo(t), alarm = g.kind === 'debt' || g.kind === 'test';
+  const s = S.get(), t = S.today(), g = goal(), n = L.dayNo(t), on = S.alarmOn(), alarm = (g.kind === 'debt' && on) || g.kind === 'test';
   document.body.classList.toggle('alarm', alarm);
   put('day', n < 1 ? `מתחילים בעוד ${1 - n === 1 ? 'יום' : 1 - n + ' ימים'}` : n > L.DAYS ? 'השנה הושלמה' : `יום ${n} מתוך 365`);
   put('big', g.kind === 'practice' ? (n < 1 ? 1 : Math.min(n, L.DAYS)) : g.n);
   const late = L.debts(s, t);
   put('what', g.kind === 'test' ? 'ניסיון: עשה שכיבה אחת כדי לכבות את השעון'
-    : g.kind === 'debt' ? (late.length ? 'שכיבות חוב. השעון לא נכבה עד שתסיים.' : L.leftToday(s, t) && !s.penalty ? 'שכיבות עד חצות. השעון לא נכבה עד שתסיים.' : `${s.partner?.name || 'החבר'} שלח לך שכיבות עונש. עכשיו.`)
-    : g.kind === 'today' ? ((s.done[t] || 0) ? `נשארו להיום, מתוך ${L.target(t)}` : 'שכיבות להיום. ב-23:45 השעון מצלצל.')
+    : g.kind === 'debt' ? (late.length && !on ? 'שכיבות חוב מימים קודמים' : late.length ? 'שכיבות חוב. השעון לא נכבה עד שתסיים.' : L.leftToday(s, t) && !s.penalty ? 'שכיבות עד חצות. השעון לא נכבה עד שתסיים.' : `${s.partner?.name || 'החבר'} שלח לך שכיבות עונש. עכשיו.`)
+    : g.kind === 'today' ? ((s.done[t] || 0) ? `נשארו להיום, מתוך ${L.target(t)}` : on ? 'שכיבות להיום. ב-23:45 השעון מצלצל.' : 'שכיבות להיום, עד חצות')
     : n < 1 ? 'שכיבה אחת ביום הראשון, 1.1.2027' : n > L.DAYS ? 'ימים של שכיבות. סיימת.' : `סיימת להיום. מחר ${n < L.DAYS ? n + 1 : 0}.`);
   put('go', g.kind === 'practice' ? 'תרגול מול המצלמה' : 'התחל לספור');
   $('endTest').hidden = g.kind !== 'test';
   stairs(s, n);
-  duo(s, t); if (N) perms();
+  duo(s, t); if (N) { perms(); alarmUi(on); }
+}
+function alarmUi(on) {
+  put('alarmText', on ? 'ב-23:45 השעון המעורר מצלצל עד שמסיימים.' : 'השעון המעורר כבוי. יש רק תזכורות רגילות, והוא לא יצלצל.');
+  put('alarm', on ? 'כבה את השעון המעורר' : 'הדלק שעון מעורר'); $('test').hidden = !on;
 }
 
 function stairs(s, n) {
@@ -209,7 +213,7 @@ addEventListener('hashchange', () => { invited(); message(); });
 let sure = 0; $('unpair').onclick = () => { if (Date.now() - sure > 3000) { sure = Date.now(); put('unpair', 'בטוח? הקש שוב'); setTimeout(() => put('unpair', 'נתק'), 3000); } else { S.unpair(); render(); } };
 $('endTest').onclick = () => { N.endTest(); render(); };
 $(N ? 'android' : 'ios').hidden = false;
-if (N) { $('hour').value = N.hour(); $('hour').onchange = () => $('hour').value && N.setHour($('hour').value); $('test').onclick = () => N.startTest(); }
+if (N) { $('hour').value = N.hour(); $('hour').onchange = () => $('hour').value && N.setHour($('hour').value); $('alarm').onclick = () => { N.setAlarm(!N.alarm()); render(); }; $('test').onclick = () => N.startTest(); }
 else if ('serviceWorker' in navigator) {
   // גרסה חדשה נטענת לבד, אבל לא באמצע אימון או מילוי שם
   if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!run && !document.activeElement?.matches('input')) location.reload(); });
